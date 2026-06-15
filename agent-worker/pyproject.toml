@@ -1,0 +1,12 @@
+[project]
+name = "sambadai-agent-worker"
+version = "0.1.0"
+description = "Vision Agents + OpenAI Realtime worker"
+requires-python = ">=3.10"
+dependencies = [
+    "vision-agents[getstream,openai]",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-dotenv>=1.0",
+    "pydantic>=2",
+]
