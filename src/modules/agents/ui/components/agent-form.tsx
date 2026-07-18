@@ -1,11 +1,13 @@
-import z from "zod";
 import { useTRPC } from "@/trpc/client";
-import { AgentGetOne } from "../../types";
-import { useForm } from "react-hook-form";
-import { agentsInsertSchema } from "../../schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import z from "zod";
+import { agentsInsertSchema } from "../../schema";
+import { AgentGetOne } from "../../types";
 
+import { GeneratedAvatar } from "@/components/generated-avatar";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -14,12 +16,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { GeneratedAvatar } from "@/components/generated-avatar";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 interface AgentFormProps {
   onSuccess?: () => void;
@@ -44,6 +44,9 @@ export const AgentForm = ({
         );
         await queryClient.invalidateQueries(
           trpc.premium.getFreeUsage.queryOptions()
+        );
+        await queryClient.invalidateQueries(
+          trpc.premium.getProUsage.queryOptions()
         );
 
         toast.success("Agent created successfully");

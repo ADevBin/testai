@@ -18,6 +18,7 @@ import { BotIcon, StarIcon, VideoIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { DashboardPro } from "./dashboard-pro";
 import { DashboardTrial } from "./dashboard-trial";
 import { DashboardUserButton } from "./dashboard-user-button";
 
@@ -116,6 +117,7 @@ export const DashboardSidebar = () => {
       </SidebarContent>
       <SidebarFooter className="text-white">
         <DashboardTrial />
+        <DashboardPro />
         <DashboardUserButton />
       </SidebarFooter>
     </Sidebar>

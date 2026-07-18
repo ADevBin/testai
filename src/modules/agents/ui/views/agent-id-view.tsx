@@ -1,22 +1,22 @@
 "use client";
 
-import { useTRPC } from "@/trpc/client";
-import { useRouter } from "next/navigation";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
-import { AgentIdViewHeader } from "../components/agent-id-view-header";
+import { useTRPC } from "@/trpc/client";
 import {
   useMutation,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { AgentIdViewHeader } from "../components/agent-id-view-header";
 
-import { VideoIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { GeneratedAvatar } from "@/components/generated-avatar";
-import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { useConfirm } from "@/hooks/use-confirm";
+import { VideoIcon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { UpdateAgentDialog } from "../components/update-agent-dialog";
 
 interface Props {
@@ -42,6 +42,9 @@ export const AgentIdView = ({ agentId }: Props) => {
         );
         await queryClient.invalidateQueries(
           trpc.premium.getFreeUsage.queryOptions(),
+        );
+        await queryClient.invalidateQueries(
+          trpc.premium.getProUsage.queryOptions(),
         );
         router.push("/agents");
       },

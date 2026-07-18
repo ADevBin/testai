@@ -6,6 +6,8 @@ import {
   FREE_TRIAL_RESET_DAYS,
   MAX_FREE_AGENTS,
   MAX_FREE_MEETINGS,
+  MAX_PRO_AGENTS,
+  MAX_PRO_MEETINGS,
 } from "@/modules/premium/constants";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { and, count, eq, gte } from "drizzle-orm";
@@ -86,6 +88,37 @@ export const premiumRouter = createTRPCRouter({
       maxAgents: MAX_FREE_AGENTS,
       resetDays: FREE_TRIAL_RESET_DAYS,
       nextResetDate: nextResetDate.toISOString(),
+    };
+  }),
+
+  
+
+  getProUsage: protectedProcedure.query(async ({ ctx }) => {
+    const customer = await polarClient.customers.getStateExternal({
+      externalId: ctx.auth.user.id,
+    });
+
+    const subscription = customer.activeSubscriptions[0];
+    if (!subscription) return null; // free user, no pro usage to show
+
+    // Pro usage counts ALL meetings/agents (no rolling window, no reset)
+    const [userMeetings] = await db
+      .select({ count: count(meetings.id) })
+      .from(meetings)
+      .where(eq(meetings.userId, ctx.auth.user.id));
+
+    const [userAgents] = await db
+      .select({ count: count(agents.id) })
+      .from(agents)
+      .where(eq(agents.userId, ctx.auth.user.id));
+
+    return {
+      meetingCount: userMeetings.count,
+      agentCount: userAgents.count,
+      maxMeetings: MAX_PRO_MEETINGS,
+      maxAgents: MAX_PRO_AGENTS,
+      expiresAt: subscription.expiresAt,
+      daysRemaining: subscription.daysRemaining,
     };
   }),
 });

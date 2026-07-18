@@ -6,7 +6,7 @@ import { MailCheckIcon, OctagonAlertIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FaGithub, FaGoogle } from "react-icons/fa";
 import { z } from "zod";
@@ -30,28 +30,42 @@ const formSchema = z.object({
   password: z.string().min(1, { message: "Password is required" }),
 });
 
-// Inner component that reads searchParams
 const SignInForm = () => {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [resendingTo, setResendingTo] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState(false);
 
+  // FIX: hold URL-derived state, populated after mount
+  const [urlError, setUrlError] = useState<string | null>(null);
+  const [verified, setVerified] = useState(false);
+
   const router = useRouter();
   const searchParams = useSearchParams();
-
-  // Read messages from URL (set by sign-up redirect and verify page)
-  const urlError = searchParams.get("error");
-  const emailFromUrl = searchParams.get("email") ?? "";
-  const verified = searchParams.get("verified") === "true";
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      email: emailFromUrl, // pre-fill email if redirected from sign-up
+      email: "",
       password: "",
     },
   });
+
+  // FIX: apply URL-derived values after mount, so SSR and first client
+  // render produce an identical tree (no useId() mismatch)
+  useEffect(() => {
+    const urlErrorParam = searchParams.get("error");
+    const emailFromUrl = searchParams.get("email") ?? "";
+    const verifiedParam = searchParams.get("verified") === "true";
+
+    setUrlError(urlErrorParam);
+    setVerified(verifiedParam);
+
+    if (emailFromUrl) {
+      form.setValue("email", emailFromUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
     setError(null);
@@ -66,7 +80,6 @@ const SignInForm = () => {
         },
         onError: ({ error }) => {
           setPending(false);
-          // Unverified email — offer resend link
           if (error.status === 403) {
             setError("__unverified__");
             setResendingTo(data.email);
@@ -120,7 +133,6 @@ const SignInForm = () => {
                   </p>
                 </div>
 
-                {/* Account already exists — redirected from sign-up */}
                 {urlError === "account_exists" && (
                   <Alert className="bg-blue-50 border-blue-200">
                     <OctagonAlertIcon className="h-4 w-4 text-blue-600" />
@@ -131,7 +143,6 @@ const SignInForm = () => {
                   </Alert>
                 )}
 
-                {/* Email just verified */}
                 {verified && (
                   <Alert className="bg-green-50 border-green-200">
                     <MailCheckIcon className="h-4 w-4 text-green-600" />
@@ -178,7 +189,6 @@ const SignInForm = () => {
                   )}
                 />
 
-                {/* Unverified email error with resend */}
                 {error === "__unverified__" && (
                   <Alert className="bg-amber-50 border-amber-200">
                     <MailCheckIcon className="h-4 w-4 text-amber-600" />
@@ -200,7 +210,6 @@ const SignInForm = () => {
                   </Alert>
                 )}
 
-                {/* Generic errors */}
                 {!!error && error !== "__unverified__" && (
                   <Alert className="bg-destructive/10 border-none">
                     <OctagonAlertIcon className="h-4 w-4 text-destructive" />
@@ -253,9 +262,12 @@ const SignInForm = () => {
   );
 };
 
-// Wrap in Suspense because useSearchParams requires it in Next.js
+// FIX: render the same form structure in the fallback (the form itself,
+// not the inner SignInForm) so SSR and client first-paint trees match.
+// Suspense is still required because useSearchParams needs it, but the
+// fallback is now visually identical to the real form.
 export const SignInView = () => (
-  <Suspense fallback={null}>
+  <Suspense fallback={<SignInForm />}>
     <SignInForm />
   </Suspense>
 );

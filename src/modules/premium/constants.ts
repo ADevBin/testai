@@ -2,7 +2,7 @@
 
 // ─── Free tier limits ────────────────────────────────────────────────────────
 export const MAX_FREE_MEETINGS = 3;       // meetings allowed on free trial
-export const MAX_FREE_AGENTS = 1;         // agents allowed on free trial
+export const MAX_FREE_AGENTS = 2;         // agents allowed on free trial
 export const FREE_TRIAL_RESET_DAYS = 3;  // free trial resets every 3 days
 
 // ─── Meeting duration limits (in seconds) ───────────────────────────────────
@@ -14,4 +14,4 @@ export const MAX_PRO_MEETINGS = 15;
 export const MAX_PRO_AGENTS = 5;
 
 // ─── Agent join delay (seconds) ──────────────────────────────────────────────
-export const AGENT_JOIN_DELAY_SECONDS = 7; // realistic delay before agent joins
+export const AGENT_JOIN_DELAY_SECONDS = 15; // realistic delay before agent joins

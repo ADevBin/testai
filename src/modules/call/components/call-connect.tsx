@@ -2,10 +2,9 @@
 
 import {
   Call,
-  CallingState,
   StreamCall,
   StreamVideo,
-  StreamVideoClient,
+  StreamVideoClient
 } from "@stream-io/video-react-sdk";
 import { Loader } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -33,9 +32,9 @@ export default function CallConnect({
 }: Props) {
   const trpc = useTRPC();
   const { data: currentSubscription } = useSuspenseQuery(
-  trpc.premium.getCurrentSubscription.queryOptions()
-);
-const isPremium = !!currentSubscription;
+    trpc.premium.getCurrentSubscription.queryOptions()
+  );
+  const isPremium = !!currentSubscription;
   const { mutateAsync: generateToken } = useMutation(
     trpc.meetings.generateToken.mutationOptions(),
   );
@@ -72,11 +71,14 @@ const isPremium = !!currentSubscription;
     setCall(_call);
 
     return () => {
-      if (_call.state.callingState !== CallingState.LEFT) {
-        _call.leave();
-        _call.endCall();
-        setCall(undefined);
-      }
+      // FIX: don't call endCall() on cleanup — endCall() terminates the
+      // entire Stream call server-side (including the AI agent connection
+      // set up via the webhook). React Strict Mode double-invokes effects
+      // in dev, so this was ending the call before it ever properly started.
+      // Just clear local state; call.leave() / call.endCall() should only
+      // happen via explicit user action (handleLeave in call-ui.tsx) or
+      // the webhook's session_participant_left handler.
+      setCall(undefined);
     };
   }, [client, meetingId]);
 
@@ -91,8 +93,8 @@ const isPremium = !!currentSubscription;
     <StreamVideo client={client}>
       <StreamCall call={call}>
         <CallUi
-        meetingName={meetingName}
-        isPremium={isPremium}
+          meetingName={meetingName}
+          isPremium={isPremium}
         />
       </StreamCall>
     </StreamVideo>
