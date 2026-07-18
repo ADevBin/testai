@@ -14,7 +14,7 @@ function SuccessContent() {
                         Payment Successful!
                     </h1>
                     <p className="text-muted-foreground text-sm leading-relaxed">
-                        Your Meet.AI Pro plan is now active. You have unlimited meetings
+                        Your Sambad.AI Pro plan is now active. You have unlimited meetings
                         and agents for the next 30 days.
                     </p>
                 </div>

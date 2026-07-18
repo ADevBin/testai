@@ -19,24 +19,29 @@ export async function POST(req: Request) {
 
     // ─── eSewa ──────────────────────────────────────────────────────────────
     if (method === "esewa") {
-      const transactionUuid = `${Date.now()}-${uuidv4()}`;
+      // STEP 1 FIX: embed userId into transaction_uuid so it survives
+      // eSewa's redirect even if query params get stripped/overwritten
+      //const transactionUuid = `${userId}-${Date.now()}-${uuidv4()}`;
+      const transactionUuid = `${Date.now()}-${uuidv4()}.${userId}`;
       const productCode = process.env.NEXT_PUBLIC_ESEWA_MERCHANT_CODE!;
       const secretKey = process.env.NEXT_PUBLIC_ESEWA_SECRET_KEY!;
-      const totalAmount = Number(amount);
 
-      const signatureString = `total_amount=${totalAmount},transaction_uuid=${transactionUuid},product_code=${productCode}`;
+      // STEP 2 FIX: use a consistent string representation for total_amount
+      // in both the signature AND the submitted form fields
+      const totalAmountStr = Number(amount).toString();
 
+      const signatureString = `total_amount=${totalAmountStr},transaction_uuid=${transactionUuid},product_code=${productCode}`;
       const signature = generateEsewaSignature(secretKey, signatureString);
 
       const esewaConfig = {
-        amount: totalAmount,
-        tax_amount: 0,
-        total_amount: totalAmount,
+        amount: totalAmountStr,
+        tax_amount: "0",
+        total_amount: totalAmountStr,
         transaction_uuid: transactionUuid,
         product_code: productCode,
-        product_service_charge: 0,
-        product_delivery_charge: 0,
-        success_url: `${baseUrl}/api/payment/verify?method=esewa&userId=${userId}`,
+        product_service_charge: "0",
+        product_delivery_charge: "0",
+        success_url: `${baseUrl}/api/payment/verify?method=esewa`,
         failure_url: `${baseUrl}/upgrade?error=payment_failed`,
         signed_field_names: "total_amount,transaction_uuid,product_code",
         signature,
@@ -68,7 +73,7 @@ export async function POST(req: Request) {
       console.log("Khalti base URL:", khaltiBaseUrl);
       console.log(
         "Khalti key:",
-        process.env.NEXT_PUBLIC_KHALTI_SECRET_KEY?.slice(0, 8) + "...",
+        process.env.KHALTI_SECRET_KEY?.slice(0, 8) + "...", // STEP 3 FIX: renamed env var
       );
       console.log("Khalti body:", JSON.stringify(khaltiBody, null, 2));
 
@@ -77,7 +82,7 @@ export async function POST(req: Request) {
         {
           method: "POST",
           headers: {
-            Authorization: `Key ${process.env.NEXT_PUBLIC_KHALTI_SECRET_KEY}`,
+            Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`, // STEP 3 FIX
             "Content-Type": "application/json",
           },
           body: JSON.stringify(khaltiBody),

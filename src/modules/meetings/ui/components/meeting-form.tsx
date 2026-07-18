@@ -1,11 +1,14 @@
-import z from "zod";
 import { useTRPC } from "@/trpc/client";
-import { useForm } from "react-hook-form";
-import { MeetingGetOne } from "../../types";
-import { meetingsInsertSchema } from "../../schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import z from "zod";
+import { meetingsInsertSchema } from "../../schema";
+import { MeetingGetOne } from "../../types";
 
+import { CommandSelect } from "@/components/command-select";
+import { GeneratedAvatar } from "@/components/generated-avatar";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -15,14 +18,11 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { CommandSelect } from "@/components/command-select";
-import { GeneratedAvatar } from "@/components/generated-avatar";
 import { NewAgentDialog } from "@/modules/agents/ui/components/new-agent-dialog";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface MeetingFormProps {
   onSuccess?: (id?: string) => void;
@@ -57,6 +57,9 @@ export const MeetingForm = ({
         );
         await queryClient.invalidateQueries(
           trpc.premium.getFreeUsage.queryOptions(),
+        );
+        await queryClient.invalidateQueries(
+          trpc.premium.getProUsage.queryOptions(),
         );
 
         toast.success("Meeting created successfully");

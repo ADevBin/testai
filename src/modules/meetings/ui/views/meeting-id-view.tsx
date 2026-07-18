@@ -5,21 +5,21 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
-import { useTRPC } from "@/trpc/client";
-import { useConfirm } from "@/hooks/use-confirm";
 import { ErrorState } from "@/components/error-state";
-import { ActiveState } from "../components/active-state";
 import { LoadingState } from "@/components/loading-state";
-import { UpcomingState } from "../components/upcoming-state";
+import { useConfirm } from "@/hooks/use-confirm";
+import { useTRPC } from "@/trpc/client";
+import { ActiveState } from "../components/active-state";
 import { CancelledState } from "../components/cancelled-state";
-import { ProcessingState } from "../components/processing-state";
-import { UpdateMeetingDialog } from "../components/update-meeting-dialog";
-import { MeetingIdViewHeader } from "../components/meeting-id-view-header";
 import { CompletedState } from "../components/completed-state";
+import { MeetingIdViewHeader } from "../components/meeting-id-view-header";
+import { ProcessingState } from "../components/processing-state";
+import { UpcomingState } from "../components/upcoming-state";
+import { UpdateMeetingDialog } from "../components/update-meeting-dialog";
 
 interface Props {
   meetingId: string;
@@ -49,6 +49,9 @@ export const MeetingIdView = ({ meetingId }: Props) => {
         );
         await queryClient.invalidateQueries(
           trpc.premium.getFreeUsage.queryOptions(),
+        );
+        await queryClient.invalidateQueries(
+          trpc.premium.getProUsage.queryOptions(),
         );
         router.push("/meetings");
       },
