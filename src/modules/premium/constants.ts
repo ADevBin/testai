@@ -10,8 +10,8 @@ export const FREE_MEETING_DURATION_SECONDS = 5 * 60;  // 5 minutes
 export const PRO_MEETING_DURATION_SECONDS = 10 * 60;  // 10 minutes
 
 // ─── Pro tier limits ─────────────────────────────────────────────────────────
-export const MAX_PRO_MEETINGS = 15;
-export const MAX_PRO_AGENTS = 5;
+export const MAX_PRO_MEETINGS = 60;
+export const MAX_PRO_AGENTS = 15;
 
 // ─── Agent join delay (seconds) ──────────────────────────────────────────────
 export const AGENT_JOIN_DELAY_SECONDS = 7; // realistic delay before agent joins

@@ -157,3 +157,17 @@ export const subscriptions = pgTable("subscriptions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   expiresAt: timestamp("expires_at").notNull(),
 });
+
+// eSewa's transaction_uuid only permits alphanumeric characters and
+// hyphens (per eSewa's own docs), so it can't reliably carry an embedded
+// userId. This table maps a clean transaction_uuid -> the userId who
+// initiated it, written right before redirecting to eSewa and read back
+// in the verify callback, instead of parsing userId out of the uuid string.
+export const esewaPendingPayments = pgTable("esewa_pending_payments", {
+  transactionUuid: text("transaction_uuid").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
