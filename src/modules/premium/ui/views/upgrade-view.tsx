@@ -1,9 +1,10 @@
 // src/modules/premium/ui/views/upgrade-view.tsx
 "use client";
 
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarIcon, RefreshCwIcon, ShieldCheckIcon } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
@@ -20,6 +21,33 @@ export const UpgradeViewError = () => (
   <ErrorState title="Error" description="Please try again later." />
 );
 
+// Isolated in its own Suspense/ErrorBoundary so it resolves identically on
+// server and client (via useSuspenseQuery, same as the other two queries
+// above it), instead of racing with a plain useQuery whose loading state
+// can differ between the SSR pass and the client's first paint — that
+// mismatch is what was causing the hydration error on hard-redirect
+// landings (e.g. after a cancelled/failed payment). A fetch failure here
+// only hides the banner (fallback={null}) rather than crashing the page.
+const FreeTrialBanner = () => {
+  const trpc = useTRPC();
+  const { data: freeUsage } = useSuspenseQuery(
+    trpc.premium.getFreeUsage.queryOptions()
+  );
+
+  if (!freeUsage) return null;
+
+  return (
+    <div className="flex items-center gap-2 text-sm bg-amber-50 border border-amber-200 rounded-lg px-4 py-2">
+      <RefreshCwIcon className="size-4 text-amber-600" />
+      <span className="text-amber-700">
+        Free trial resets every {freeUsage.resetDays} days ·{" "}
+        {freeUsage.meetingCount}/{freeUsage.maxMeetings} meetings ·{" "}
+        {freeUsage.agentCount}/{freeUsage.maxAgents} agent used
+      </span>
+    </div>
+  );
+};
+
 export const UpgradeView = () => {
   const trpc = useTRPC();
   const { data: session } = authClient.useSession();
@@ -31,10 +59,6 @@ export const UpgradeView = () => {
 
   const { data: currentSubscription } = useSuspenseQuery(
     trpc.premium.getCurrentSubscription.queryOptions()
-  );
-  
-  const { data: freeUsage, isLoading: freeUsageLoading } = useQuery(
-    trpc.premium.getFreeUsage.queryOptions()
   );
 
   const isPremium = !!currentSubscription;
@@ -88,15 +112,12 @@ export const UpgradeView = () => {
         )}
 
         {/* Free trial — show reset info */}
-        {!isPremium && !freeUsageLoading && freeUsage && (
-          <div className="flex items-center gap-2 text-sm bg-amber-50 border border-amber-200 rounded-lg px-4 py-2">
-            <RefreshCwIcon className="size-4 text-amber-600" />
-            <span className="text-amber-700">
-              Free trial resets every {freeUsage.resetDays} days ·{" "}
-              {freeUsage.meetingCount}/{freeUsage.maxMeetings} meetings ·{" "}
-              {freeUsage.agentCount}/{freeUsage.maxAgents} agent used
-            </span>
-          </div>
+        {!isPremium && (
+          <ErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <FreeTrialBanner />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </div>
 
