@@ -44,6 +44,22 @@ export function TRPCReactProvider(
         httpBatchLink({
           // transformer: superjson, <-- if you use a data transformer
           url: getUrl(),
+          async headers() {
+            // Server-side only: when React Query falls back to fetching
+            // live during SSR (e.g. prefetch didn't complete in time), this
+            // performs a real HTTP call from Node to our own /api/trpc
+            // route. A server-side fetch() does NOT automatically carry
+            // the browser's cookies the way client-side requests do, so
+            // without this, protectedProcedure sees no session and throws
+            // Unauthorized. Forward the current request's cookies so that
+            // fallback fetch stays authenticated too.
+            if (typeof window !== "undefined") return {};
+            const { headers } = await import("next/headers");
+            const headersList = await headers();
+            return {
+              cookie: headersList.get("cookie") ?? "",
+            };
+          },
         }),
       ],
     }),
